@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SUWAMIRAI HANARE｜3D・ARサンプル</title>
+<meta name="description" content="SUWAMIRAI HANARE を3Dで見て、スマホのARで机の上に置けるサンプルです。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;600&family=Noto+Sans+JP:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<header class="mast">
+  <p class="eyebrow">SUWAMIRAI&nbsp;&nbsp;—&nbsp;&nbsp;HANARE&nbsp;&nbsp;/&nbsp;&nbsp;3D・AR</p>
+  <h1>離れのある暮らし<span>3Dで見て、ARで机の上に置く。</span></h1>
+</header>
+
+<p class="hint" id="hint">ドラッグで回す ・ ピンチで寄る</p>
+
+<aside class="panel" id="panel">
+  <button class="fold" id="fold" aria-expanded="true"><span>操作パネル</span><i></i></button>
+  <div class="rows">
+    <section class="row">
+      <h2><b>01</b>見せ方</h2>
+      <div class="opts" data-key="view">
+        <button data-v="all" class="on">外観</button>
+        <button data-v="noroof">屋根を外す</button>
+        <button data-v="f1">1階だけ</button>
+        <button data-v="cutE">断面・東</button>
+        <button data-v="cutW">断面・西</button>
+      </div>
+    </section>
+    <section class="row">
+      <h2><b>02</b>季節と時刻</h2>
+      <div class="opts" data-key="season">
+        <button data-v="summer" class="on">夏の朝 10:00</button>
+        <button data-v="winter">冬の朝 10:00</button>
+        <button data-v="night">冬の夜 21:00</button>
+      </div>
+    </section>
+    <section class="row two">
+      <div>
+        <h2><b>03</b>暮らす人</h2>
+        <div class="opts" data-key="people">
+          <button data-v="on" class="on">いる</button>
+          <button data-v="off">いない</button>
+        </div>
+      </div>
+      <div>
+        <h2><b>04</b>OMソーラー</h2>
+        <div class="opts" data-key="om">
+          <button data-v="off" class="on">切</button>
+          <button data-v="on">空気の流れ</button>
+        </div>
+      </div>
+    </section>
+    <p class="caption" id="caption"></p>
+    <button class="ar" id="arBtn"><span>ARで机の上に置いてみる</span><small>iPhone ・ Android</small></button>
+  </div>
+</aside>
+
+<div class="loading" id="loading">
+  <p class="eyebrow">SUWAMIRAI&nbsp;&nbsp;—&nbsp;&nbsp;HANARE</p>
+  <p class="lt">家を組み立てています</p>
+  <div class="bar"><i id="bar"></i></div>
+  <p class="pct" id="pct">0%</p>
+</div>
+
+<div class="qr" id="qr" hidden>
+  <div class="qr-in">
+    <p class="eyebrow">AR</p>
+    <p class="qt">スマホで読み取ると、<br>そのままARで机の上に置けます。</p>
+    <img src="qr.png" alt="このページのQRコード" width="220" height="220">
+    <p class="qs">iPhone は Safari、Android は Chrome で開いてください。</p>
+    <button id="qrClose">閉じる</button>
+  </div>
+</div>
+
+<a id="arLink" rel="ar" href="#" hidden><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></a>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
