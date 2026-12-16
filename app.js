@@ -338,8 +338,9 @@ const airflow = (() => {
   group.visible = false;
   scene.add(group);
 
-  const COOL = new THREE.Color(0x2f8fe0), WARM = new THREE.Color(0xff9d55), HOT = new THREE.Color(0xff8048);
-  const N = isMobile ? 420 : 700, TRAIL = 4;
+  // パステル調（線香の煙のように淡く）
+  const COOL = new THREE.Color(0x8cbfe8), WARM = new THREE.Color(0xffb38a), HOT = new THREE.Color(0xf2a292);
+  const N = isMobile ? 300 : 480, TRAIL = 14, SLOW = 1 / 3;
 
   // 柔らかい光の粒（矢印は使わない）
   const geo = new THREE.BufferGeometry();
@@ -354,7 +355,7 @@ const airflow = (() => {
       void main(){ vC=color; vA=aAlpha; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*mv;
       gl_PointSize = aSize * uPR * (440.0 / -mv.z); }`.replace("void main", "uniform float uPR;\nvoid main"),
     fragmentShader: `varying vec3 vC; varying float vA;
-      void main(){ float d=length(gl_PointCoord-0.5); float a=smoothstep(0.5,0.0,d); a=pow(a,1.8); gl_FragColor=vec4(vC, a*vA); }`,
+      void main(){ float d=length(gl_PointCoord-0.5); float a=smoothstep(0.5,0.0,d); a=pow(a,1.3); gl_FragColor=vec4(vC, a*vA); }`,
     vertexColors: true, transparent: true, depthWrite: false, blending: THREE.NormalBlending,
   });
   const points = new THREE.Points(geo, mat);
@@ -444,18 +445,18 @@ const airflow = (() => {
       paths.push(sample(pathSummerAC("ac1dk", 0)));
       paths.push(sample(pathSummerAC("ac2", 0)));
       for (const xi of [12.8, 14.6, 16.4]) paths.push(sample(pathSummerRoof(xi)));
-      hazeMat.uniforms.uColor.value.set(0x6fb6ec);
+      hazeMat.uniforms.uColor.value.set(0xa6d0ee);
       hazeMat.uniforms.uStrength.value = 0.16;
     } else {
       for (const xi of [12.6, 14.2, 15.8, 17.4]) for (const b of ["dk", "liv", "doma"]) paths.push(sample(pathWinter(xi, b)));
-      hazeMat.uniforms.uColor.value.set(0xffa25a);
+      hazeMat.uniforms.uColor.value.set(0xffc6a2);
       hazeMat.uniforms.uStrength.value = se === "night" ? 0.24 : 0.2;
     }
     parts = [];
     for (let i = 0; i < N; i++) {
       const p = paths[i % paths.length];
       parts.push({ p, u: Math.random(), j: new THREE.Vector3((Math.random() - 0.5) * 0.35, (Math.random() - 0.5) * 0.25, (Math.random() - 0.5) * 0.35),
-        v: 0.75 + Math.random() * 0.5, sz: (season === "summer" ? 0.8 : 0.6) + Math.random() * 0.6 });
+        v: 0.75 + Math.random() * 0.5, sz: 0.6 + Math.random() * 0.35, ph: Math.random() * 6.28, ph2: Math.random() * 6.28 });
     }
     t0 = performance.now();
   }
@@ -472,22 +473,27 @@ const airflow = (() => {
     const cutX = clipView === "cutE" ? OM_X - CX : null;
     let k = 0;
     for (const q of parts) {
-      q.u += (dt * q.p.speed * q.v) / q.p.len;
+      q.u += (dt * q.p.speed * q.v * SLOW) / q.p.len;
       if (q.u > 1) { q.u -= 1; }
       for (let tr = 0; tr < TRAIL; tr++) {
-        const u = q.u - tr * (0.18 / q.p.len);
+        const u = q.u - tr * (0.11 / q.p.len);
         const idx = k * TRAIL + tr;
         if (u < 0) { alp[idx] = 0; continue; }
         at(q.p, u, tmp).add(q.j);
+        // 線香の煙のようにゆらぐ（経路に沿った波＋ゆっくりした揺れ）
+        const w = u * q.p.len, tw = now * 0.00025;
+        tmp.x += Math.sin(w * 1.1 + q.ph + tw) * 0.13;
+        tmp.y += Math.sin(w * 0.7 + q.ph2 + tw * 0.8) * 0.06;
+        tmp.z += Math.cos(w * 0.9 + q.ph2 + tw * 1.2) * 0.13;
         // 断面（東）では西側に出た粒を消す
-        let a = Math.min(1, u * 14) * Math.min(1, (1 - u) * 6) * (1 - tr / TRAIL) * (tr === 0 ? 0.95 : 0.55);
+        let a = Math.min(1, u * 10) * Math.min(1, (1 - u) * 5) * Math.pow(1 - tr / TRAIL, 0.8);
         if (cutX !== null && tmp.x < cutX - 0.05) a = 0;
         pos[idx * 3] = tmp.x; pos[idx * 3 + 1] = tmp.y; pos[idx * 3 + 2] = tmp.z;
         const tt = q.p.temp(u);
         c.copy(COOL).lerp(q.p.hot ? HOT : WARM, tt);
         col[idx * 3] = c.r; col[idx * 3 + 1] = c.g; col[idx * 3 + 2] = c.b;
-        alp[idx] = a * 0.78;
-        siz[idx] = q.sz * (tr === 0 ? 1 : 0.8 - tr * 0.12);
+        alp[idx] = a * (season === "night" ? 0.42 : 0.55);
+        siz[idx] = q.sz * (0.75 + tr * 0.1);
       }
       k++;
     }
@@ -495,11 +501,11 @@ const airflow = (() => {
     geo.attributes.color.needsUpdate = true;
     geo.attributes.aAlpha.needsUpdate = true;
     geo.attributes.aSize.needsUpdate = true;
-    // もやの水位：14秒かけて床から天井へ満ち、少し保ってから戻る
-    const T = ((now - t0) / 1000) % 18;
-    const lvl = T < 14 ? 0.4 + (T / 14) * 7.2 : 7.6;
+    // もやの水位：42秒かけて床から天井へ満ち、少し保ってから戻る（以前の1/3の速さ）
+    const T = ((now - t0) / 1000) % 54;
+    const lvl = T < 42 ? 0.4 + (T / 42) * 7.2 : 7.6;
     hazeMat.uniforms.uLevel.value = lvl;
-    hazeMat.uniforms.uStrength.value = (season === "summer" ? 0.07 : 0.15) * (T > 16.5 ? (18 - T) / 1.5 : 1);
+    hazeMat.uniforms.uStrength.value = (season === "summer" ? 0.05 : 0.09) * (T > 49.5 ? (54 - T) / 4.5 : 1);
   }
   return {
     group, update,
