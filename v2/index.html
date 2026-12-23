@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SUWAMIRAI HANARE｜3D・ARサンプル 第2版</title>
+<meta name="description" content="SUWAMIRAI HANARE を3Dで見て、スマホのARで机の上に置けるサンプルです。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;600&family=Noto+Sans+JP:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body data-mode="orbit">
+<canvas id="c"></canvas>
+
+<header class="mast">
+  <p class="eyebrow">SUWAMIRAI&nbsp;&nbsp;—&nbsp;&nbsp;HANARE&nbsp;&nbsp;/&nbsp;&nbsp;3D・AR</p>
+  <h1>離れのある暮らし<span>3Dで見て、中を歩いて、ARで置いてみる。</span></h1>
+</header>
+
+<nav class="modes" id="modes" aria-label="見かた">
+  <button data-m="orbit" class="on">外から見る</button>
+  <button data-m="walk">中を歩く</button>
+  <button data-m="drawing">図面と重ねる</button>
+  <button data-m="photo">写真で見る</button>
+</nav>
+<p class="hint" id="hint"><span class="h-orbit">ドラッグで回す ・ ピンチで寄る</span><span class="h-walk">床の丸印をタップ → そこへ歩く ・ ドラッグで見回す</span><span class="h-drawing">図面を半透明で重ねています</span><span class="h-photo">本物の光で描いた写真・360°・動画</span></p>
+
+<aside class="panel" id="panel">
+  <button class="fold" id="fold" aria-expanded="true"><span>操作パネル</span><i></i></button>
+  <div class="rows">
+    <section class="row only-walk">
+      <h2><b>01</b>部屋へ行く</h2>
+      <div class="opts" id="rooms">
+        <button data-r="ldk" class="on">リビング</button>
+        <button data-r="dk">DK</button>
+        <button data-r="doma">土間テラス</button>
+        <button data-r="loft">ロフト</button>
+        <button data-r="bed">寝室</button>
+        <button data-r="deck">サウナ前デッキ</button>
+      </div>
+    </section>
+    <section class="row only-photo">
+      <h2><b>01</b>360°で見回す</h2>
+      <div class="opts" id="pRooms">
+        <button data-r="ldk" class="on">リビング</button>
+        <button data-r="dk">DK</button>
+        <button data-r="doma">土間テラス</button>
+        <button data-r="loft">ロフト</button>
+        <button data-r="bed">寝室</button>
+        <button data-r="deck">サウナ前デッキ</button>
+      </div>
+      <div class="opts" id="pSeason">
+        <button data-v="summer" class="on">夏の朝 10:00</button>
+        <button data-v="night">冬の夜 21:00</button>
+      </div>
+    </section>
+    <section class="row only-photo">
+      <h2><b>02</b>写真と動画</h2>
+      <div class="opts" id="pKind">
+        <button data-k="pano" class="on">360°</button>
+        <button data-k="stills">静止画 6枚</button>
+        <button data-k="movie">紹介動画 60秒</button>
+      </div>
+    </section>
+    <section class="row only-drawing">
+      <h2><b>01</b>図面を選ぶ</h2>
+      <div class="opts" id="sheets">
+        <button data-s="plan1" class="on">1階平面</button>
+        <button data-s="plan2">2階平面</button>
+        <button data-s="east">東</button>
+        <button data-s="south">南</button>
+        <button data-s="west">西</button>
+        <button data-s="north">北</button>
+      </div>
+      <label class="slider">図面の濃さ<input type="range" id="opacity" min="0" max="100" value="70"></label>
+      <details class="dims" open>
+        <summary>寸法の照合（図面の値と3Dの値・mm）</summary>
+        <table id="dimTable"></table>
+        <p class="note">3Dの値は、読み込んだ3Dモデルの形からその場で測っています。差が±30mm以内なら緑。</p>
+      </details>
+    </section>
+    <section class="row only-orbit">
+      <h2><b>01</b>見せ方</h2>
+      <div class="opts" data-key="view">
+        <button data-v="all" class="on">外観</button>
+        <button data-v="noroof">屋根を外す</button>
+        <button data-v="f1">1階だけ</button>
+        <button data-v="cutE">断面・東</button>
+        <button data-v="cutW">断面・西</button>
+      </div>
+    </section>
+    <section class="row no-drawing">
+      <h2><b>02</b>季節と時刻</h2>
+      <div class="opts" data-key="season">
+        <button data-v="summer" class="on">夏の朝 10:00</button>
+        <button data-v="winter">冬の朝 10:00</button>
+        <button data-v="night">冬の夜 21:00</button>
+      </div>
+    </section>
+    <section class="row two only-orbit">
+      <div>
+        <h2><b>03</b>暮らす人</h2>
+        <div class="opts" data-key="people">
+          <button data-v="on" class="on">いる</button>
+          <button data-v="off">いない</button>
+        </div>
+      </div>
+      <div>
+        <h2><b>04</b>OMソーラー</h2>
+        <div class="opts" data-key="om">
+          <button data-v="off" class="on">切</button>
+          <button data-v="on">空気の流れ</button>
+        </div>
+      </div>
+    </section>
+    <section class="row spec no-drawing">
+      <h2><b>05</b>仕様を選ぶ</h2>
+      <div class="sub"><span>外壁</span>
+        <div class="opts" data-key="wall">
+          <button data-v="white" class="on">白の塗り壁</button>
+          <button data-v="gray">グレーの塗り壁</button>
+          <button data-v="galva">黒のガルバ</button>
+          <button data-v="yakisugi">焼杉</button>
+        </div>
+      </div>
+      <div class="sub"><span>床</span>
+        <div class="opts" data-key="floor">
+          <button data-v="cherry" class="on">チェリー</button>
+          <button data-v="oak">オーク</button>
+          <button data-v="walnut">ウォルナット</button>
+          <button data-v="pine">パイン</button>
+        </div>
+      </div>
+      <div class="sub"><span>キッチン</span>
+        <div class="opts" data-key="kitchen">
+          <button data-v="gray" class="on">グレー</button>
+          <button data-v="white">白</button>
+          <button data-v="wood">木目</button>
+        </div>
+      </div>
+    </section>
+    <p class="caption" id="caption"></p>
+    <div class="ar2 no-drawing">
+      <p class="ar-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>ARで置いてみる<small>iPhone ・ Android</small></p>
+      <div class="ar-btns">
+        <button id="arReal"><b>実物大</b><small>庭や空き地に原寸で</small></button>
+        <button id="arModel"><b>模型</b><small>机の上に約67cm</small></button>
+      </div>
+      <p class="ar-msg" id="arMsg" hidden></p>
+    </div>
+  </div>
+</aside>
+
+<div class="photo" id="photo" hidden>
+  <canvas id="pc"></canvas>
+  <div class="gallery" id="gallery" hidden></div>
+  <video id="movie" hidden controls playsinline preload="none"></video>
+  <p class="photo-cap" id="photoCap"></p>
+</div>
+
+<div class="loading" id="loading">
+  <p class="eyebrow">SUWAMIRAI&nbsp;&nbsp;—&nbsp;&nbsp;HANARE</p>
+  <p class="lt">家を組み立てています</p>
+  <div class="bar"><i id="bar"></i></div>
+  <p class="pct" id="pct">0%</p>
+</div>
+
+<div class="qr" id="qr" hidden>
+  <div class="qr-in">
+    <p class="eyebrow">AR</p>
+    <p class="qt">スマホで読み取ると、<br>ARで実物大・模型を置けます。</p>
+    <img src="qr.png" alt="このページのQRコード" width="220" height="220">
+    <p class="qs">iPhone は Safari、Android は Chrome で開いてください。</p>
+    <button id="qrClose">閉じる</button>
+  </div>
+</div>
+
+<a id="arLink" rel="ar" href="#" hidden><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></a>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
