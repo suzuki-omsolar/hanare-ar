@@ -601,16 +601,20 @@ function arFile(ext) {
   const ppl = state.people === "on" ? "p" : "n";
   return `models/ar/${state.view}_${state.season}_${ppl}.${ext}`;
 }
+// Android 用の軽いモデル。形は v2 の「模型・白い壁」と同じなので共有する。人がいない冬は朝と夜が同じ形
+function androidFile() {
+  const ppl = state.people === "on" ? "p" : "n", season = ppl === "n" && state.season === "night" ? "winter" : state.season;
+  return `v2/models/ar_android/${state.view}_${season}_${ppl}_white_m.glb`;
+}
+const androidAR = isAndroid ? import("./android-ar.js") : null;
+androidAR?.then((m) => m.setupAndroidAR((b) => document.getElementById("arBtn").after(b)));
 document.getElementById("arBtn").addEventListener("click", () => {
   if (isIOS) {
     const a = document.getElementById("arLink");
     a.href = arFile("usdz") + "#allowsContentScaling=1";
     a.click();
   } else if (isAndroid) {
-    const url = new URL(arFile("glb"), location.href).href;
-    const fallback = location.href;
-    const intent = `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(url)}&mode=ar_preferred&resizable=true&title=${encodeURIComponent("SUWAMIRAI HANARE")}#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(fallback)};end;`;
-    location.href = intent;
+    androidAR.then((m) => m.openAndroidAR(androidFile(), "m"));
   } else {
     document.getElementById("qr").hidden = false;
   }

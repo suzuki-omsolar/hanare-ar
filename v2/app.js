@@ -759,12 +759,21 @@ document.getElementById("fold").addEventListener("click", () => panel.classList.
 
 // ---------------------------------------------------------------- AR（SPEC_v2 A）：実物大と模型
 // 組み合わせごとの .gltf（形と画像は共有）を build/node/make_ar_combos.mjs で作ってある。
-//  Android：その .gltf を Scene Viewer にそのまま渡す（外壁の4種まで反映。床・キッチンは図面どおり）
+//  Android：軽くした別のモデル（models/ar_android/）を ../android-ar.js で開く（外壁の4種まで反映。床・キッチンは図面どおり）
 //  iPhone：その .gltf をページ内で読み、床・キッチンも差し替えてから USDZ に書き出して Quick Look へ
 function arCombo(scale) {
   const ppl = state.people === "on" ? "p" : "n";
   return `models/ar/${state.view}_${state.season}_${ppl}_${state.wall}_${scale}.gltf`;
 }
+// Android 用の軽いモデル（build/node/make_ar_android.mjs で作成）。人がいない冬は朝と夜が同じ形。
+// 外観と白い外壁は1ファイルの .glb、それ以外は形と画像を共有する .gltf
+function androidFile(scale) {
+  const ppl = state.people === "on" ? "p" : "n", season = ppl === "n" && state.season === "night" ? "winter" : state.season;
+  const ext = state.view === "all" || state.wall === "white" ? "glb" : "gltf";
+  return `models/ar_android/${state.view}_${season}_${ppl}_${state.wall}_${scale}.${ext}`;
+}
+const androidAR = isAndroid ? import("../android-ar.js") : null;
+androidAR?.then((m) => m.setupAndroidAR((b) => document.querySelector(".ar2").append(b)));
 const arMsg = document.getElementById("arMsg");
 function arStatus(t) { arMsg.textContent = t || ""; arMsg.hidden = !t; }
 let arBusy = false;
@@ -795,10 +804,7 @@ async function openAR(scale) {
   if (arBusy) return;
   if (!isIOS && !isAndroid) { document.getElementById("qr").hidden = false; return; }
   if (isAndroid) {
-    const url = new URL(arCombo(scale), location.href).href;
-    const resizable = scale === "m" ? "true" : "false";
-    const title = "SUWAMIRAI HANARE" + (scale === "r" ? "（実物大）" : "（模型）");
-    location.href = `intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(url)}&mode=ar_preferred&resizable=${resizable}&title=${encodeURIComponent(title)}#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(location.href)};end;`;
+    (await androidAR).openAndroidAR(androidFile(scale), scale);
     return;
   }
   arBusy = true;
