@@ -5,6 +5,10 @@ import * as THREE from "three";
 const ROOMS = [
   ["ldk", "リビング"], ["dk", "DK"], ["doma", "土間テラス"], ["loft", "ロフト"], ["bed", "寝室"], ["deck", "サウナ前デッキ"],
 ];
+// 最初に向く方角（書いていない部屋は正面＝180）。デッキはサウナの壁が目の前なので、母屋と寝椅子の方へ向ける
+const START = { deck: { lon: 85, lonMobile: 58, lat: -4, fov: 90 } };
+// 暗すぎる写真だけ明るく見せる倍率
+const GAIN = { deck_night: 2.8 };
 const STILLS = [
   ["ext_se", "外観・南東から（夏の朝）"], ["ext_sw", "外観・南西から（夏の朝）"], ["ldk", "リビング・ダイニング"],
   ["sauna", "サウナとデッキ"], ["loft", "ロフト"], ["night", "冬の夜"],
@@ -48,11 +52,12 @@ export function createPhoto({ root, isMobile }) {
   async function showPano(resetView) {
     const my = ++token;
     const base = `${root}photo/pano_${st.room}_${st.season}`;
-    if (resetView) { lon = 180; lat = 0; cam.fov = isMobile ? 80 : 70; cam.updateProjectionMatrix(); }
+    if (resetView) { const s = START[st.room] ?? {}; lon = (isMobile && s.lonMobile) || (s.lon ?? 180); lat = s.lat ?? 0; cam.fov = s.fov ?? (isMobile ? 80 : 70); cam.updateProjectionMatrix(); }
     box.classList.add("busy");
     try {
       const s = await load(`${base}_s.jpg`);
       if (my !== token) return;
+      mat.color.setScalar(GAIN[`${st.room}_${st.season}`] ?? 1);
       mat.map = s; mat.needsUpdate = true;
       const big = await load(`${base}.jpg`);
       if (my !== token) return;

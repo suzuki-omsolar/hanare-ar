@@ -161,6 +161,7 @@ const SUN = {
 const ktx2 = new KTX2Loader().setTranscoderPath("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/basis/").detectSupport(renderer);
 const loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
 const models = {};
+const ALL_BYTES = { hi: 12373956, lo: 7718168 };  // hanare.glb の大きさ（読み込みの % 用）
 const MODEL_NAME = { all: "hanare.glb", cutE: "hanare_cutE.glb", cutW: "hanare_cutW.glb" };
 // 段階読み込み（SPEC_v2 F-5）：高画質の端末でも、まず軽い版（lo）をすぐ出し、裏で高画質版（hi）に差し替える
 let loadTier = TIER === "hi" && !QS.get("q") ? "lo" : TIER;
@@ -833,7 +834,7 @@ const EYE = 1.5;
 const WALKABLE = new Set(["floor", "tile", "deck", "concrete", "flagstone", "ub_floor", "stair", "rug", "rug2", "deck_dark", "grass", "gravel", "concrete_dk"]);
 const ROOMS = {
   //  名前: [立つ位置 x, y, 床の高さの目安], [見る先 x, y, 高さ]
-  ldk: [[15.6, 8.6, FL1], [14.4, 2.0, 1.6]],
+  ldk: [[13.0, 7.3, FL1], [17.6, 4.0, 1.5]],
   dk: [[13.3, 3.9, FL_DK], [16.6, 2.2, 1.3]],
   doma: [[12.9, 8.5, FL_LOW], [17.6, 5.0, 1.9]],
   loft: [[17.3, 3.9, FL2], [13.6, 7.0, 2.6]],
@@ -1287,7 +1288,9 @@ fitCamera();
 (async () => {
   try {
     await loadModel("all", (e) => {
-      if (e.total) { const p = Math.round((e.loaded / e.total) * 100); bar.style.width = p + "%"; pct.textContent = p + "%"; }
+      // 圧縮して届くと e.total は圧縮後の大きさになり 100% を超えるので、元の大きさと比べる
+      const total = Math.max(e.total, ALL_BYTES[loadTier] || 0);
+      if (total) { const p = Math.min(100, Math.round((e.loaded / total) * 100)); bar.style.width = p + "%"; pct.textContent = p + "%"; }
       else { pct.textContent = (e.loaded / 1e6).toFixed(1) + " MB"; }
     });
   } catch (err) {
